@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Nifty Options · Cockpit</title>
+<style>
+  :root{
+    --bg:#0E1117; --panel:#161B22; --panel2:#1B222B; --line:#232A33;
+    --ink:#E6EDF3; --mut:#8B949E; --faint:#5B6573;
+    --cyan:#39D0D8; --green:#3FB950; --red:#F85149; --amber:#D29922;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    background-image:radial-gradient(circle at 50% -10%,rgba(57,208,216,.05),transparent 60%);}
+  body.live{background-image:radial-gradient(circle at 50% -10%,rgba(248,81,73,.08),transparent 60%);}
+  .wrap{max-width:1080px;margin:0 auto;padding:18px 18px 60px;}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:14px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .brand h1{font-size:14px;margin:0;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+  .dot.live{background:var(--green);animation:pulse 2s infinite}
+  .dot.off{background:var(--red)}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(63,185,80,.5)}70%{box-shadow:0 0 0 7px rgba(63,185,80,0)}100%{box-shadow:0 0 0 0 rgba(63,185,80,0)}}
+  .state-pill{font-family:var(--mono);font-size:12px;padding:4px 10px;border:1px solid var(--line);
+    border-radius:999px;color:var(--mut);text-transform:uppercase;letter-spacing:.1em}
+  .state-pill.running{color:var(--green);border-color:rgba(63,185,80,.4)}
+  .state-pill.halted{color:var(--amber);border-color:rgba(210,153,34,.4)}
+  .mode-pill{font-family:var(--mono);font-size:11px;padding:4px 10px;border-radius:999px;letter-spacing:.1em;
+    text-transform:uppercase;border:1px solid var(--line)}
+  .mode-pill.paper{color:var(--cyan);border-color:rgba(57,208,216,.4)}
+  .mode-pill.live{color:#fff;background:var(--red);border-color:var(--red)}
+  .controls{display:flex;gap:8px;flex-wrap:wrap}
+  button{font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;
+    border:1px solid var(--line);background:var(--panel2);color:var(--ink);
+    padding:8px 14px;border-radius:8px;transition:.15s}
+  button:hover{border-color:var(--cyan);color:#fff}
+  button.primary{border-color:rgba(57,208,216,.5);color:var(--cyan)}
+  button.danger{border-color:rgba(248,81,73,.5);color:var(--red);background:rgba(248,81,73,.06)}
+  button.danger:hover{background:var(--red);color:#fff;border-color:var(--red)}
+  input{font-family:var(--mono);background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    padding:8px 10px;border-radius:8px;font-size:13px;width:90px}
+  input[type=file]{width:auto;font-family:var(--sans);font-size:12px}
+
+  .livebanner{margin:14px 0 0;padding:10px 12px;border-radius:8px;background:rgba(248,81,73,.12);
+    border:1px solid rgba(248,81,73,.5);color:var(--red);font-size:13px;font-weight:600}
+
+  .hero{padding:26px 0 18px;border-bottom:1px solid var(--line)}
+  .hero .label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint)}
+  .hero .big{font-family:var(--mono);font-size:clamp(40px,9vw,68px);font-weight:700;line-height:1;margin-top:6px}
+  .hero .sub{display:flex;gap:22px;margin-top:12px;color:var(--mut);font-size:13px;flex-wrap:wrap}
+  .hero .sub b{font-family:var(--mono);color:var(--ink);font-weight:600}
+  .pos{color:var(--green)} .neg{color:var(--red)} .neutral{color:var(--ink)}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card h2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin:0 0 12px;font-weight:600}
+  .row{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;font-size:13px}
+  .row .k{color:var(--mut)} .row .v{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .field{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
+  .hint{color:var(--faint);font-size:12px;margin-top:6px}
+
+  .bar{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;margin-top:8px}
+  .bar>span{display:block;height:100%;background:var(--amber)}
+  .halt-banner{margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(210,153,34,.1);
+    border:1px solid rgba(210,153,34,.35);color:var(--amber);font-size:12px}
+
+  .track{margin-top:14px}
+  .track .scale{position:relative;height:46px}
+  .track .line{position:absolute;top:30px;left:0;right:0;height:2px;background:var(--line)}
+  .track .fill{position:absolute;top:30px;height:2px;background:linear-gradient(90deg,var(--red),var(--cyan))}
+  .mk{position:absolute;transform:translateX(-50%);text-align:center;font-family:var(--mono);font-size:10px}
+  .mk .cap{position:absolute;top:-16px;left:50%;transform:translateX(-50%);white-space:nowrap;color:var(--mut)}
+  .mk .pin{width:2px;height:14px;margin:0 auto;background:var(--faint)}
+  .mk.entry .pin{background:var(--mut)} .mk.entry .cap{color:var(--mut)}
+  .mk.sl .pin{background:var(--red)} .mk.sl .cap{color:var(--red)}
+  .mk.ltp{top:30px} .mk.ltp .pin{height:18px;width:3px;background:var(--cyan);margin-top:-2px}
+  .mk.ltp .cap{top:30px;color:var(--cyan)}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font-family:var(--mono);font-size:12px;padding:6px 10px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--line);color:var(--faint);user-select:none;transition:.15s}
+  .chip.on{color:var(--cyan);border-color:rgba(57,208,216,.45);background:rgba(57,208,216,.06)}
+  .chip:hover{border-color:var(--cyan)}
+
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:right;padding:7px 6px;border-bottom:1px solid var(--line);font-family:var(--mono)}
+  th{color:var(--faint);font-weight:600;text-transform:uppercase;letter-spacing:.08em;font-size:10px}
+  th:first-child,td:first-child{text-align:left}
+  .empty{color:var(--faint);font-size:13px;padding:14px 0;text-align:center}
+  .stat{display:flex;gap:24px;flex-wrap:wrap;margin-bottom:10px}
+  .stat div{font-size:12px;color:var(--mut)} .stat b{display:block;font-family:var(--mono);font-size:20px;color:var(--ink);margin-top:2px}
+
+  footer{margin-top:24px;color:var(--faint);font-size:11px;text-align:center}
+  @media(prefers-reduced-motion:reduce){.dot.live{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <span id="conn" class="dot off"></span>
+      <h1>Nifty Options · Cockpit</h1>
+      <span id="state" class="state-pill">—</span>
+      <span id="mode" class="mode-pill paper">PAPER</span>
+    </div>
+    <div class="controls">
+      <button id="btnStart" class="primary">Start</button>
+      <button id="btnStop">Stop</button>
+      <button id="btnExit" class="danger">Emergency Exit</button>
+    </div>
+  </header>
+
+  <div id="liveBanner"></div>
+
+  <section class="hero">
+    <div class="label">Today's P&amp;L</div>
+    <div id="pnlBig" class="big neutral mono">₹0</div>
+    <div class="sub">
+      <span>Realized <b id="pnlReal">₹0</b></span>
+      <span>Unrealized <b id="pnlUnreal">₹0</b></span>
+      <span>Nifty spot <b id="spot">—</b></span>
+      <span>Peak drawdown <b id="ddLive">0.0%</b></span>
+    </div>
+  </section>
+
+  <div class="grid">
+
+    <div class="card">
+      <h2>Open Position</h2>
+      <div id="posBody"><div class="empty">Flat. No open position.</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Risk &amp; Limits</h2>
+      <div class="row"><span class="k">Trades today</span><span class="v" id="rTrades">0 / 0</span></div>
+      <div class="row"><span class="k">Daily loss used</span><span class="v" id="rLoss">₹0 / ₹0</span></div>
+      <div class="bar"><span id="rLossBar" style="width:0%"></span></div>
+      <div class="row"><span class="k">Consecutive losses</span><span class="v" id="rStreak">0</span></div>
+      <div class="row"><span class="k">Profit target</span><span class="v" id="rTarget">—</span></div>
+      <div id="haltBanner"></div>
+    </div>
+
+    <div class="card">
+      <h2>Position Size &amp; Money</h2>
+      <div class="field">
+        <span class="k" style="color:var(--mut);font-size:13px">Lots per trade</span>
+        <input id="lotsInput" type="number" min="0" step="1" value="0" />
+        <button id="btnLots" class="primary">Set</button>
+      </div>
+      <div class="hint" id="lotsHint">0 = auto (size by risk %). e.g. 2 lots × 75 = 150 units.</div>
+      <div class="field" style="margin-top:14px">
+        <button id="btnLive" class="danger">Go Live (real money)</button>
+        <button id="btnPaper" style="display:none">Back to Paper</button>
+      </div>
+      <div class="hint">Live mode needs your password and stays sealed until you unseal <span class="mono">app/broker/live.py</span>.</div>
+    </div>
+
+    <div class="card">
+      <h2>Live Data Feed</h2>
+      <div class="row"><span class="k">Feed</span><span class="v" id="feedState">not connected</span></div>
+      <div class="field" style="margin-top:8px">
+        <button id="btnConnect" class="primary">Connect Angel Feed</button>
+      </div>
+      <div class="hint">Needs Angel credentials in .env and <span class="mono">pip install smartapi-python pyotp</span>.</div>
+      <div class="hint" id="feedMsg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Strategies</h2>
+      <div class="chips" id="chips"></div>
+      <div class="hint">Tap a strategy to enable or disable it.</div>
+    </div>
+
+    <div class="card">
+      <h2>Backtest</h2>
+      <div class="field">
+        <input id="btFile" type="file" accept=".csv" />
+        <button id="btnBacktest" class="primary">Run Backtest</button>
+      </div>
+      <div class="hint">Upload a CSV: <span class="mono">timestamp,open,high,low,close,volume</span></div>
+      <div id="btResult"></div>
+    </div>
+
+    <div class="card" style="grid-column:1/-1">
+      <h2>Performance &amp; Trades</h2>
+      <div class="stat">
+        <div>Win rate<b id="sWin">—</b></div>
+        <div>Trades<b id="sCount">—</b></div>
+        <div>Total P&amp;L<b id="sPnl">—</b></div>
+      </div>
+      <div id="tradesBody"><div class="empty">No completed trades yet.</div></div>
+    </div>
+
+  </div>
+
+  <footer>
+    Backend <span id="apiUrl" class="mono"></span> · personal monitoring tool, not financial advice
+  </footer>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const API = (params.get("api") || (location.origin.startsWith("http") ? location.origin : "http://localhost:8000")).replace(/\/$/,"");
+const WSU = API.replace(/^http/,"ws") + "/ws";
+document.getElementById("apiUrl").textContent = API;
+
+const inr = n => (n<0?"-":"") + "₹" + Math.abs(Math.round(n)).toLocaleString("en-IN");
+const cls = n => n>0?"pos":(n<0?"neg":"neutral");
+const $ = id => document.getElementById(id);
+let peakTotal = -Infinity, maxDD = 0, lotSize = 75;
+
+async function post(path, body){
+  try{
+    const r = await fetch(API+path, {method:"POST",
+      headers: body?{"Content-Type":"application/json"}:{},
+      body: body?JSON.stringify(body):undefined});
+    return await r.json().catch(()=>({}));
+  }catch(e){ return {error:String(e)}; }
+}
+$("btnStart").onclick=()=>post("/api/control/start");
+$("btnStop").onclick =()=>post("/api/control/stop");
+$("btnExit").onclick =()=>{ if(confirm("Flatten ALL positions now and stop the bot?")) post("/api/control/emergency-exit"); };
+
+$("btnLots").onclick = async ()=>{
+  const lots = parseInt($("lotsInput").value||"0",10);
+  const r = await post("/api/config/lots",{lots});
+  $("lotsHint").textContent = r.fixed_lots>0
+    ? `Manual: ${r.fixed_lots} lots × ${lotSize} = ${r.fixed_lots*lotSize} units per trade.`
+    : "0 = auto (size by risk %).";
+};
+
+$("btnLive").onclick = async ()=>{
+  const pw = prompt("Enter your live-mode password to arm REAL MONEY:");
+  if(pw===null) return;
+  const r = await post("/api/control/go-live",{password:pw});
+  if(r && r.broker_mode==="live"){ alert("LIVE armed.\n"+(r.message||"")); }
+  else { alert("Denied: "+((r&&r.detail)||"incorrect password")); }
+};
+$("btnPaper").onclick = async ()=>{ await post("/api/control/go-paper"); };
+
+$("btnConnect").onclick = async ()=>{
+  $("feedMsg").textContent="connecting…";
+  const r = await post("/api/control/connect-feed");
+  $("feedMsg").textContent = r.message || (r.detail || "failed");
+};
+
+$("btnBacktest").onclick = async ()=>{
+  const f = $("btFile").files[0];
+  if(!f){ $("btResult").innerHTML='<div class="hint">Choose a CSV file first.</div>'; return; }
+  $("btResult").innerHTML='<div class="hint">Running…</div>';
+  const fd = new FormData(); fd.append("file", f);
+  try{
+    const r = await fetch(API+"/api/backtest",{method:"POST",body:fd});
+    const m = await r.json();
+    if(!r.ok){ $("btResult").innerHTML='<div class="hint neg">'+(m.detail||"error")+'</div>'; return; }
+    if(!m.trades){ $("btResult").innerHTML='<div class="hint">Ran on '+(m.candles||0)+' candles — 0 trades generated (try different data/strategies).</div>'; return; }
+    $("btResult").innerHTML=`
+      <div class="stat" style="margin-top:12px">
+        <div>Net P&L<b class="${cls(m.net_pnl)}">${inr(m.net_pnl)}</b></div>
+        <div>Win rate<b>${(m.win_rate*100).toFixed(0)}%</b></div>
+        <div>Trades<b>${m.trades}</b></div>
+        <div>Profit factor<b>${m.profit_factor}</b></div>
+        <div>Sharpe<b>${m.sharpe}</b></div>
+        <div>Max DD<b>${m.max_drawdown_pct}%</b></div>
+        <div>Costs<b>${inr(m.total_costs)}</b></div>
+      </div>`;
+  }catch(e){ $("btResult").innerHTML='<div class="hint neg">'+String(e)+'</div>'; }
+};
+
+function renderState(s){
+  lotSize = s.lot_size || 75;
+  $("state").textContent=s.bot_state||"—";
+  $("state").className="state-pill "+(s.halted?"halted":(s.bot_state==="running"?"running":""));
+
+  // broker mode (paper / live)
+  const live = s.broker_mode==="live";
+  document.body.classList.toggle("live", live);
+  $("mode").textContent = live?"LIVE":"PAPER";
+  $("mode").className = "mode-pill "+(live?"live":"paper");
+  $("btnLive").style.display = live?"none":"";
+  $("btnPaper").style.display = live?"":"none";
+  $("liveBanner").innerHTML = live
+    ? '<div class="livebanner">⚠ REAL MONEY ARMED — real orders still require unsealing app/broker/live.py.</div>' : "";
+
+  const total=s.total_pnl_today??0;
+  $("pnlBig").textContent=inr(total); $("pnlBig").className="big mono "+cls(total);
+  $("pnlReal").textContent=inr(s.realized_pnl_today??0);
+  $("pnlUnreal").textContent=inr(s.unrealized_pnl??0);
+  $("spot").textContent = (s.live_price!=null)?s.live_price.toFixed(1):"—";
+
+  if(total>peakTotal) peakTotal=total;
+  if(peakTotal>0){ const dd=(peakTotal-total)/peakTotal; if(dd>maxDD) maxDD=dd; }
+  $("ddLive").textContent=(maxDD*100).toFixed(1)+"%";
+
+  $("rTrades").textContent=`${s.trades_today??0} / ${s.max_trades_per_day??0}`;
+  const used=Math.max(0,-(s.realized_pnl_today??0)), lim=s.max_daily_loss??0;
+  $("rLoss").textContent=`${inr(used)} / ${inr(lim)}`;
+  $("rLossBar").style.width=lim?Math.min(100,used/lim*100).toFixed(0)+"%":"0%";
+  $("rStreak").textContent=s.consecutive_losses??0;
+  $("rTarget").textContent=(s.daily_profit_target>0)?inr(s.daily_profit_target):"—";
+  $("haltBanner").innerHTML=s.halted?`<div class="halt-banner">HALTED — ${s.halt_reason||"risk limit"}</div>`:"";
+
+  $("feedState").textContent = s.feed_connected ? "connected" : "not connected";
+  if(s.feed_connected) $("btnConnect").textContent = "Feed Connected";
+
+  // reflect current lots setting in the input (only if user isn't editing)
+  if(document.activeElement !== $("lotsInput")) $("lotsInput").value = s.fixed_lots ?? 0;
+
+  renderPosition(s.position, s.unrealized_pnl??0);
+  renderChips(s.strategies||{});
+}
+
+function renderPosition(p, unreal){
+  const body=$("posBody");
+  if(!p){ body.innerHTML='<div class="empty">Flat. No open position.</div>'; return; }
+  const entry=p.entry_price, sl=p.stop_loss, ltp=p.ltp, hi=p.highest_price;
+  const lo=Math.min(sl,entry)-1, top=Math.max(hi,ltp,entry)+1, span=Math.max(0.01,top-lo);
+  const pct=v=>((v-lo)/span*100);
+  body.innerHTML=`
+    <div class="row"><span class="k">Instrument</span><span class="v">${p.symbol} · ${p.option_type}</span></div>
+    <div class="row"><span class="k">Qty</span><span class="v">${p.qty}</span></div>
+    <div class="row"><span class="k">Entry</span><span class="v">${entry.toFixed(2)}</span></div>
+    <div class="row"><span class="k">LTP</span><span class="v ${cls(ltp-entry)}">${ltp.toFixed(2)}</span></div>
+    <div class="row"><span class="k">Trailing SL</span><span class="v neg">${sl.toFixed(2)}</span></div>
+    <div class="row"><span class="k">Unrealized</span><span class="v ${cls(unreal)}">${inr(unreal)}</span></div>
+    <div class="track"><div class="scale">
+      <div class="line"></div>
+      <div class="fill" style="left:${pct(sl)}%;width:${Math.max(0,pct(ltp)-pct(sl))}%"></div>
+      <div class="mk entry" style="left:${pct(entry)}%"><div class="cap">entry ${entry.toFixed(1)}</div><div class="pin"></div></div>
+      <div class="mk sl"    style="left:${pct(sl)}%"><div class="cap">SL ${sl.toFixed(1)}</div><div class="pin"></div></div>
+      <div class="mk ltp"   style="left:${pct(ltp)}%"><div class="pin"></div><div class="cap">LTP ${ltp.toFixed(1)}</div></div>
+    </div></div>`;
+}
+
+function renderChips(strats){
+  const box=$("chips"); box.innerHTML="";
+  Object.entries(strats).forEach(([name,on])=>{
+    const c=document.createElement("span");
+    c.className="chip"+(on?" on":""); c.textContent=name;
+    c.onclick=async()=>{ await post(`/api/strategies/${name}/${on?"disable":"enable"}`); };
+    box.appendChild(c);
+  });
+}
+
+async function loadTrades(){
+  try{
+    const r=await fetch(API+"/api/trades"); const d=await r.json();
+    const st=d.stats||{};
+    $("sWin").textContent=st.count?(st.win_rate*100).toFixed(0)+"%":"—";
+    $("sCount").textContent=st.count??"—";
+    $("sPnl").textContent=st.count?inr(st.total_pnl):"—";
+    const body=$("tradesBody");
+    if(!d.trades||!d.trades.length){ body.innerHTML='<div class="empty">No completed trades yet.</div>'; return; }
+    let h='<table><thead><tr><th>Symbol</th><th>Qty</th><th>Entry</th><th>Exit</th><th>P&amp;L</th><th>Reason</th></tr></thead><tbody>';
+    d.trades.slice(0,12).forEach(t=>{
+      h+=`<tr><td>${t.symbol} ${t.option_type||""}</td><td>${t.qty}</td><td>${(t.entry_price||0).toFixed(2)}</td>
+      <td>${(t.exit_price||0).toFixed(2)}</td><td class="${cls(t.realized_pnl)}">${inr(t.realized_pnl)}</td>
+      <td>${(t.exit_reason||"").replace("_"," ")}</td></tr>`;
+    });
+    body.innerHTML=h+"</tbody></table>";
+  }catch(e){}
+}
+
+function connect(){
+  let ws;
+  try{ ws=new WebSocket(WSU); }catch(e){ setTimeout(connect,2000); return; }
+  ws.onopen =()=>{ $("conn").className="dot live"; };
+  ws.onmessage=e=>{ try{ renderState(JSON.parse(e.data)); }catch(_){} };
+  ws.onclose =()=>{ $("conn").className="dot off"; setTimeout(connect,2000); };
+  ws.onerror =()=>{ try{ws.close();}catch(_){} };
+}
+connect();
+loadTrades();
+setInterval(loadTrades,5000);
+</script>
+</body>
+</html>

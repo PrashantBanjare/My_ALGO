@@ -1,0 +1,13 @@
+# Turn strategies on/off here without touching code.
+# The dashboard can also toggle these live via the registry.
+strategies:
+  ema_cross:
+    enabled: true
+  vwap:
+    enabled: true
+  rsi:
+    enabled: true
+  supertrend:
+    enabled: true
+  price_action:
+    enabled: false      # off by default -- the most experimental one

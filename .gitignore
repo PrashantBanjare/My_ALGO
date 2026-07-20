@@ -1,0 +1,48 @@
+.env
+*.pem
+*.key
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+build/
+dist/
+
+# --- virtual environment ---
+.venv/
+venv/
+env/
+
+# --- test / cache ---
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# --- databases (local dev only) ---
+*.db
+*.sqlite
+*.sqlite3
+
+# --- trained ML model (regenerate locally, don't commit) ---
+models/*.npz
+
+# --- logs ---
+*.log
+logs/
+
+# --- OS / editor junk ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# --- Docker ---
+docker-compose.override.yml
+
+# --- Node (if the dashboard ever grows a build step) ---
+node_modules/
